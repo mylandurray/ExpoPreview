@@ -146,7 +146,10 @@ export default function App() {
   const mobilePanel = useStore((s) => s.mobilePanel)
   const [dropOver, dropHandlers] = useViewportDrop()
 
-  useEffect(() => { document.documentElement.dataset.theme = theme }, [theme])
+  useEffect(() => {
+    if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
+    else delete document.documentElement.dataset.theme
+  }, [theme])
   useEffect(() => { document.body.style.cursor = placing ? 'grabbing' : '' }, [placing])
   useShortcuts()
   useAutosave()
@@ -162,7 +165,7 @@ export default function App() {
         {dropOver && <div className="drop-overlay"><span>Drop artwork onto an item</span></div>}
       </main>
       <Inspector />
-      {mobilePanel && <div className="sheet-scrim" onClick={() => useStore.getState().setMobilePanel(null)} />}
+      {mobilePanel && <button type="button" className="sheet-scrim" aria-label="Close panel" onClick={() => useStore.getState().setMobilePanel(null)} />}
       <MobileNav />
       {exportOpen && <ExportDialog />}
       {replacement && <div className="modal-backdrop"><div className="popover" role="dialog" aria-modal="true" aria-labelledby="replace-title" onKeyDown={(e) => {

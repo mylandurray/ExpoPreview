@@ -1,5 +1,45 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Plus } from 'lucide-react'
+
+const FOCUSABLE = 'button:not(:disabled), [href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'
+
+// Moves focus into a modal dialog on mount, traps Tab inside it, closes on Escape,
+// and restores focus to the previously focused element on unmount.
+export function useDialogFocus(open, onClose) {
+  const ref = useRef(null)
+  const onCloseRef = useRef(onClose)
+  onCloseRef.current = onClose
+
+  useEffect(() => {
+    if (!open) return
+    const prev = document.activeElement
+    const el = ref.current
+    if (el && !el.contains(document.activeElement)) {
+      const first = el.querySelector('[autofocus]') || el.querySelector(FOCUSABLE)
+      ;(first || el).focus()
+    }
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        if (onCloseRef.current) { e.stopPropagation(); onCloseRef.current() }
+        return
+      }
+      if (e.key !== 'Tab' || !ref.current) return
+      const nodes = [...ref.current.querySelectorAll(FOCUSABLE)].filter((n) => n.offsetParent !== null)
+      if (!nodes.length) return
+      const i = nodes.indexOf(document.activeElement)
+      if (i === -1) { e.preventDefault(); nodes[0].focus(); return }
+      if (e.shiftKey && i === 0) { e.preventDefault(); nodes[nodes.length - 1].focus() }
+      else if (!e.shiftKey && i === nodes.length - 1) { e.preventDefault(); nodes[0].focus() }
+    }
+    window.addEventListener('keydown', onKey, true)
+    return () => {
+      window.removeEventListener('keydown', onKey, true)
+      if (prev && typeof prev.focus === 'function' && prev.isConnected) prev.focus()
+    }
+  }, [open])
+
+  return ref
+}
 
 // ─── Item glyphs ──────────────────────────────────────────────────────────────
 // Small line drawings for the catalogue, one per stock item.

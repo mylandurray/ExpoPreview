@@ -4,6 +4,7 @@ import {
 } from 'lucide-react'
 import { useStore } from '../state/store'
 import { MOD } from '../state/actions'
+import { useDialogFocus } from './controls'
 
 // ─── Content ──────────────────────────────────────────────────────────────────
 // Plain strings so the whole guide can be searched. Inline markup:
@@ -364,6 +365,7 @@ export default function HelpDialog() {
   const body = useRef()
   const close = () => setHelpOpen(false)
   const go = (key) => { setQuery(''); setHelpOpen(true, key) }
+  const dialogRef = useDialogFocus(open, close)
 
   useEffect(() => { if (open) setQuery('') }, [open])
   useEffect(() => { body.current?.scrollTo(0, 0) }, [topicKey, query])
@@ -376,7 +378,7 @@ export default function HelpDialog() {
 
   return (
     <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && close()}>
-      <div className="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title">
+      <div ref={dialogRef} className="modal help-modal" role="dialog" aria-modal="true" aria-labelledby="help-title" tabIndex={-1}>
         <div className="modal-head">
           <div>
             <h2 id="help-title">Help &amp; guide</h2>

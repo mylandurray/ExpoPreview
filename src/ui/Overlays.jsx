@@ -29,13 +29,15 @@ export function EmptyState() {
   return (
     <div className="empty-state">
       <div className="float empty-card" style={{ position: 'relative' }}>
-        <MousePointerClick size={22} style={{ color: 'var(--accent)', marginBottom: 6 }} />
-        <h3>Start building the stand</h3>
-        <p className="desktop-only">Drag items from the catalogue onto the floor, or click one to drop it in. Set the stand size on the right.</p>
-        <p className="mobile-only">Tap <strong>Add items</strong> below and pick something, or drag it up onto the floor. Set the stand size under <strong>Stand</strong>.</p>
-        <button className="btn btn-sm btn-ghost empty-help" onClick={() => useStore.getState().setHelpOpen(true, 'start')}>
-          <BookOpen size={14} /> Read the getting-started guide
-        </button>
+        <MousePointerClick size={20} style={{ color: 'var(--accent)', flexShrink: 0, marginTop: 2 }} aria-hidden="true" />
+        <div>
+          <h2>Start building the stand</h2>
+          <p className="desktop-only">Drag items from the catalogue onto the floor, or click one to drop it in. Set the stand size on the right.</p>
+          <p className="mobile-only">Tap <strong>Add items</strong> below and pick something, or drag it up onto the floor. Set the stand size under <strong>Stand</strong>.</p>
+          <button type="button" className="btn btn-sm btn-ghost empty-help" onClick={() => useStore.getState().setHelpOpen(true, 'start')}>
+            <BookOpen size={14} /> Read the getting-started guide
+          </button>
+        </div>
       </div>
     </div>
   )
@@ -49,7 +51,16 @@ export function Toasts() {
         <div key={t.id} className={`toast ${t.tone}`}>
           {t.tone === 'success' && <CheckCircle2 size={16} />}
           {t.tone === 'error' && <AlertCircle size={16} />}
-          {t.message}
+          <span>{t.message}</span>
+          {t.action && (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={() => { t.action.onClick(); useStore.getState().dismissToast(t.id) }}
+            >
+              {t.action.label}
+            </button>
+          )}
         </div>
       ))}
     </div>

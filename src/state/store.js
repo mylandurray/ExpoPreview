@@ -45,7 +45,7 @@ const MERGE_WINDOW_MS = 1200
 
 // ─── Preferences (per browser) ────────────────────────────────────────────────
 const PREFS_KEY = 'expopreview-studio:prefs'
-const DEFAULT_PREFS = { snap: true, gridSize: 0.5, keepInside: true, showDims: true, theme: 'light' }
+const DEFAULT_PREFS = { snap: true, gridSize: 0.5, keepInside: true, showDims: true, theme: 'system' }
 
 function loadPrefs() {
   try {
@@ -248,8 +248,14 @@ export const useStore = create((set, get) => {
       commit((d) => mapItem(d, id, (it) => ({ ...it, graphics: { ...it.graphics, [surface]: url } }))),
 
     removeItem: (id) => {
+      const { doc } = get()
+      const target = doc.items.find((it) => it.id === id)
+      const def = target && getDef(target.type, doc.customItems)
       commit((d) => ({ ...d, items: d.items.filter((it) => it.id !== id) }))
       set((s) => ({ selectedId: s.selectedId === id ? null : s.selectedId }))
+      if (target) {
+        get().toast(`Removed ${def?.label ?? 'item'}`, 'info', { label: 'Undo', onClick: () => get().undo() })
+      }
     },
 
     duplicateItem: (id) => {
@@ -290,11 +296,13 @@ export const useStore = create((set, get) => {
     setMobilePanel: (mobilePanel) => set({ mobilePanel }),
     setHelpOpen: (helpOpen, topic) => set((s) => ({ helpOpen, helpTopic: topic ?? s.helpTopic })),
 
-    toast: (message, tone = 'info') => {
+    toast: (message, tone = 'info', action = null) => {
       const id = newId()
-      set((s) => ({ toasts: [...s.toasts, { id, message, tone }] }))
-      setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), 3200)
+      set((s) => ({ toasts: [...s.toasts, { id, message, tone, action }] }))
+      const timer = setTimeout(() => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })), action ? 5000 : 3200)
+      timer.unref?.()
     },
+    dismissToast: (id) => set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
   }
 })
 

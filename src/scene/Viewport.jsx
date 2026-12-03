@@ -84,7 +84,8 @@ function CameraRig() {
     const doc = useStore.getState().doc
     const pose = viewPose(view.name, sceneBox(doc), size.width / size.height, FOV)
     const from = { position: camera.position.clone(), target: controls.target.clone() }
-    if (view.nonce === 0) {
+    const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    if (view.nonce === 0 || reduced) {
       camera.position.copy(pose.position)
       controls.target.copy(pose.target)
       controls.update()

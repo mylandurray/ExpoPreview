@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Plus, Trash2, Package } from 'lucide-react'
 import { useStore } from '../state/store'
 import { CATALOG, CATEGORIES, fmtM, makeCustomDef } from '../catalog/items'
-import { ItemGlyph, NumberField, Swatches, Switch } from './controls'
+import { ItemGlyph, NumberField, Swatches, Switch, useDialogFocus } from './controls'
 
 // Press on a card or size chip and drag into the viewport to place it; a plain
 // click drops it at the next free spot on the stand instead.
@@ -45,28 +45,52 @@ function CatalogueCard({ type, def, onRemove }) {
     ? `${def.variants[0].w}–${def.variants.at(-1).w} × ${def.d} × ${def.h} m`
     : `${def.w} × ${def.d} × ${def.h} m`
 
-  return (
-    <div className={`cat-card${active ? ' dragging' : ''}`} {...(def.variants ? {} : drag)} role="button" tabIndex={0}
-      onKeyDown={(e) => e.key === 'Enter' && useStore.getState().addItemAuto(type, def.variants ? def.w : null)}
-      title={def.variants ? undefined : 'Drag onto the stand, or click to add'}>
-      <div className="cat-thumb" {...(def.variants ? drag : {})} style={{ cursor: 'grab' }}>
-        <ItemGlyph type={def.custom ? 'custom' : type} />
-      </div>
-      <div className="cat-body">
-        <div className="cat-name">{def.label}</div>
-        <div className="cat-meta">{def.blurb ?? dims}</div>
-        {def.variants ? (
-          <div className="cat-variants">
-            {def.variants.map((v) => (
-              <VariantChip key={v.w} type={type} variant={v} active={active && placing.w === v.w} />
-            ))}
+  if (def.variants) {
+    return (
+      <div className="cat-row">
+        <div className={`cat-card cat-card-group${active ? ' dragging' : ''}`}>
+          <button
+            type="button"
+            className="cat-thumb-btn"
+            {...drag}
+            aria-label={`Add ${def.label} (${def.w} m)`}
+            title={`Drag or click to add a ${def.w} m ${def.label}`}
+          >
+            <ItemGlyph type={def.custom ? 'custom' : type} />
+          </button>
+          <div className="cat-body">
+            <div className="cat-name">{def.label}</div>
+            <div className="cat-meta">{def.blurb ?? dims}</div>
+            <div className="cat-variants">
+              {def.variants.map((v) => (
+                <VariantChip key={v.w} type={type} variant={v} active={active && placing.w === v.w} />
+              ))}
+            </div>
           </div>
-        ) : (
-          <div className="cat-meta">{dims}</div>
-        )}
+        </div>
       </div>
+    )
+  }
+
+  return (
+    <div className={`cat-row${onRemove ? ' has-remove' : ''}`}>
+      <button
+        type="button"
+        className={`cat-card${active ? ' dragging' : ''}`}
+        {...drag}
+        title="Drag onto the stand, or click to add"
+      >
+        <div className="cat-thumb">
+          <ItemGlyph type={def.custom ? 'custom' : type} />
+        </div>
+        <div className="cat-body">
+          <div className="cat-name">{def.label}</div>
+          <div className="cat-meta">{def.blurb ?? dims}</div>
+          <div className="cat-meta">{dims}</div>
+        </div>
+      </button>
       {onRemove && (
-        <button type="button" className="icon-btn icon-btn-sm remove" title="Remove custom item"
+        <button type="button" className="icon-btn icon-btn-sm remove" title="Remove custom item" aria-label={`Remove ${def.label}`}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => { e.stopPropagation(); onRemove() }}>
           <Trash2 size={15} />
@@ -82,6 +106,7 @@ function CustomItemDialog({ onClose }) {
   const addCustomItem = useStore((s) => s.addCustomItem)
   const [form, setForm] = useState({ label: '', w: 1, d: 0.5, h: 1, color: '#e4e7ec', lit: false })
   const set = (k) => (v) => setForm((f) => ({ ...f, [k]: v }))
+  const dialogRef = useDialogFocus(true, onClose)
 
   const submit = (e) => {
     e.preventDefault()
@@ -93,10 +118,10 @@ function CustomItemDialog({ onClose }) {
 
   return (
     <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && onClose()}>
-      <form className="modal modal-sm" onSubmit={submit}>
+      <form ref={dialogRef} className="modal modal-sm" role="dialog" aria-modal="true" aria-labelledby="custom-item-title" tabIndex={-1} onSubmit={submit}>
         <div className="modal-head">
           <div>
-            <h2>New custom item</h2>
+            <h2 id="custom-item-title">New custom item</h2>
             <p>A simple box with a printable front — saved with this layout.</p>
           </div>
         </div>

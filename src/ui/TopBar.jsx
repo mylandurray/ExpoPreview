@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  Undo2, Redo2, FolderOpen, Save, FilePlus2, ChevronDown, Moon, Sun, CircleHelp, Send, FileArchive,
+  Undo2, Redo2, FolderOpen, Save, FilePlus2, ChevronDown, Moon, Sun, CircleHelp, FileDown, FileArchive, History,
 } from 'lucide-react'
 import { useStore } from '../state/store'
 import { saveSceneFile } from '../state/persistence'
@@ -36,7 +36,9 @@ function FileMenu() {
           <button className="menu-item" role="menuitem" disabled={!useStore.getState().recoveryDoc} onClick={run(() => {
             const recovery = useStore.getState().recoveryDoc
             if (recovery) replaceDocument(recovery, false)
-          })}>Recover previous layout</button>
+          })}>
+            <History size={16} /> Recover previous layout
+          </button>
           <div className="menu-sep" />
           <button className="menu-item" role="menuitem" onClick={run(saveCurrentDocument)}>
             <Save size={16} /> Save layout <span className="kbd">{MOD}+S</span>
@@ -51,7 +53,8 @@ function FileMenu() {
             </button>
             <button className="menu-item" role="menuitem" onClick={run(() => {
               const s = useStore.getState()
-              s.setPref('theme', s.prefs.theme === 'dark' ? 'light' : 'dark')
+              const dark = s.prefs.theme === 'dark' || (s.prefs.theme === 'system' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+              s.setPref('theme', dark ? 'light' : 'dark')
             })}>
               <Moon size={16} /> Toggle dark mode
             </button>
@@ -67,13 +70,14 @@ export default function TopBar() {
   const canUndo = useStore((s) => s.past.length > 0)
   const canRedo = useStore((s) => s.future.length > 0)
   const theme = useStore((s) => s.prefs.theme)
+  const isDark = theme === 'dark' || (theme === 'system' && typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches)
   const s = useStore.getState()
 
   return (
     <header className="topbar">
       <div className="app-lockup">
         <span className="app-mark" aria-hidden="true" />
-        <span className="app-name">ExpoPreview<small>Stand mockups</small></span>
+        <h1 className="app-name">ExpoPreview<small>Stand mockups</small></h1>
       </div>
       <div className="topbar-divider desktop-only" />
       <input
@@ -93,12 +97,12 @@ export default function TopBar() {
       <div className="topbar-spacer" />
       <div className="topbar-group desktop-only">
         <button className="icon-btn" onClick={() => s.setHelpOpen(true)} title="Help & guide (?)" aria-label="Help and guide"><CircleHelp size={17} /></button>
-        <button className="icon-btn" onClick={() => s.setPref('theme', theme === 'dark' ? 'light' : 'dark')} title={theme === 'dark' ? 'Light mode' : 'Dark mode'} aria-label="Toggle theme">
-          {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+        <button className="icon-btn" onClick={() => s.setPref('theme', isDark ? 'light' : 'dark')} title={isDark ? 'Light mode' : 'Dark mode'} aria-label="Toggle theme">
+          {isDark ? <Sun size={17} /> : <Moon size={17} />}
         </button>
       </div>
       <button className="btn btn-primary" onClick={() => s.setExportOpen(true)} aria-label="Export mockup">
-        <Send size={15} /> <span className="label-hide">Export mockup</span>
+        <FileDown size={15} /> <span className="label-hide">Export mockup</span>
       </button>
     </header>
   )

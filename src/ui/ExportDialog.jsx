@@ -5,7 +5,7 @@ import { VIEWS } from '../scene/views'
 import { renderViews } from '../scene/viewportApi'
 import { downloadBlob, slugify } from '../state/persistence'
 import { fileToGraphic } from '../utils/files'
-import { Segmented, Switch } from './controls'
+import { Segmented, Switch, useDialogFocus } from './controls'
 
 const PICKS = [{ key: 'current', label: 'Your view' }, ...VIEWS]
 const QUALITY = { standard: [2400, 1600], high: [3600, 2400] }
@@ -47,11 +47,7 @@ export default function ExportDialog() {
     return () => cancelAnimationFrame(id)
   }, [])
 
-  useEffect(() => {
-    const onKey = (e) => e.key === 'Escape' && !busy && close()
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [busy])
+  const dialogRef = useDialogFocus(true, () => { if (!busy) close() })
 
   const updateBranding = (patch) => {
     const next = { ...branding, ...patch }
@@ -100,7 +96,7 @@ export default function ExportDialog() {
 
   return (
     <div className="modal-backdrop" onPointerDown={(e) => e.target === e.currentTarget && !busy && close()}>
-      <div className="modal" role="dialog" aria-modal="true" aria-labelledby="export-title">
+      <div ref={dialogRef} className="modal" role="dialog" aria-modal="true" aria-labelledby="export-title" tabIndex={-1}>
         <div className="modal-head">
           <div>
             <h2 id="export-title">Export client mockup</h2>
@@ -117,7 +113,7 @@ export default function ExportDialog() {
                   ? <img src={previews[cover.key]} alt="Cover view preview" />
                   : cover ? <Loader2 className="spin" /> : <span>Pick at least one view</span>}
               </div>
-              <div className="view-picks" style={{ gridTemplateColumns: 'repeat(6, 1fr)' }}>
+              <div className="view-picks">
                 {PICKS.map((p) => {
                   const on = picked.includes(p.key)
                   return (
@@ -159,7 +155,7 @@ export default function ExportDialog() {
                       <button type="button" className="logo-preview" onClick={() => logoInput.current.click()} title="Upload logo">
                         {branding.logo ? <img src={branding.logo} alt="Logo" /> : <ImagePlus size={16} />}
                       </button>
-                      <input className="input" placeholder="Company name" value={branding.company ?? ''} onChange={(e) => updateBranding({ company: e.target.value })} />
+                      <input className="input" placeholder="Company name" aria-label="Company name" value={branding.company ?? ''} onChange={(e) => updateBranding({ company: e.target.value })} />
                       {branding.logo && (
                         <button type="button" className="icon-btn icon-btn-sm" title="Remove logo" onClick={() => updateBranding({ logo: null })}><X size={14} /></button>
                       )}
